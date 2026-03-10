@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LeftHand">
+<meta name="theme-color" content="#1a1209">
+<meta name="description" content="Your daily ambidexterity training journal — learn to write with your left hand.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>LeftHand — Ambidexterity Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1209;
+    --paper: #f5f0e8;
+    --cream: #ede6d6;
+    --warm: #c8a96e;
+    --accent: #b85c2a;
+    --soft: #7a6a52;
+    --faint: #e8dfc8;
+    --line: #d4c9b0;
+    --progress: #4a7c59;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Notebook lines texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: repeating-linear-gradient(transparent, transparent 31px, var(--line) 31px, var(--line) 32px);
+    opacity: 0.35;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Red margin line */
+  body::after {
+    content: '';
+    position: fixed;
+    left: 56px;
+    top: 0; bottom: 0;
+    width: 1.5px;
+    background: rgba(184,92,42,0.2);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── TOP NAV BAR ── */
+  .topbar {
+    position: relative;
+    z-index: 10;
+    background: var(--ink);
+    color: var(--paper);
+    padding: calc(var(--safe-top) + 12px) 18px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--warm); font-style: italic; }
+
+  .streak-chip {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--warm);
+    letter-spacing: 0.06em;
+    background: rgba(255,255,255,0.08);
+    padding: 5px 12px;
+    border-radius: 20px;
+  }
+
+  .streak-chip .snum { font-size: 1rem; font-weight: 500; }
+
+  /* ── TABS ── */
+  .tabbar {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    background: var(--cream);
+    border-bottom: 2px solid var(--ink);
+    flex-shrink: 0;
+  }
+
+  .tab {
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 11px 4px;
+    border: none;
+    background: transparent;
+    color: var(--soft);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -2px;
+  }
+
+  .tab.active {
+    color: var(--ink);
+    border-bottom-color: var(--accent);
+    font-weight: 500;
+  }
+
+  /* ── SCROLL AREA ── */
+  .scroll-area {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    position: relative;
+    z-index: 1;
+    padding-bottom: calc(var(--safe-bottom) + 20px);
+  }
+
+  .page { display: none; padding: 18px 16px; }
+  .page.visible { display: block; }
+
+  /* ── DATE & MARK COMPLETE ── */
+  .date-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .date-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--soft);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .btn-mark {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 14px;
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-mark.done { background: var(--progress); border-color: var(--progress); }
+
+  /* ── PHASE SELECTOR ── */
+  .sec-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--soft);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .phase-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 18px;
+  }
+
+  .phase-btn {
+    background: var(--cream);
+    border: 1.5px solid var(--line);
+    border-radius: 2px;
+    padding: 8px 4px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .phase-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .phase-btn .pn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    opacity: 0.6;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .phase-btn .pname {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: block;
+    line-height: 1.2;
+  }
+
+  .phase-btn .pdur {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.5rem;
+    opacity: 0.5;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* ── LESSON CARD ── */
+  .lesson-card {
+    background: white;
+    border: 1.5px solid var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: 3px 3px 0 var(--faint);
+    margin-bottom: 16px;
+  }
+
+  .lesson-head {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 16px;
+  }
+
+  .lesson-htitle {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    font-style: italic;
+    margin-bottom: 2px;
+  }
+
+  .lesson-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--warm);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .lesson-body { padding: 16px; }
+
+  .lesson-intro {
+    font-size: 0.83rem;
+    line-height: 1.75;
+    color: var(--soft);
+    border-left: 3px solid var(--warm);
+    padding-left: 12px;
+    margin-bottom: 16px;
+  }
+
+  /* Progress bar */
+  .prog-wrap {
+    background: var(--faint);
+    height: 5px;
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+
+  .prog-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--progress), var(--warm));
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+
+  .prog-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--soft);
+    margin-bottom: 12px;
+  }
+
+  /* Exercise items */
+  .ex-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .ex-item {
+    background: var(--paper);
+    border: 1.5px solid var(--line);
+    border-radius: 2px;
+    padding: 12px 14px 12px 12px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    transition: border-color 0.15s;
+  }
+
+  .ex-item.done { opacity: 0.55; }
+
+  .ex-num-badge {
+    width: 24px;
+    height: 24px;
+    background: var(--faint);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .ex-main { flex: 1; min-width: 0; }
+
+  .ex-title {
+    font-size: 0.88rem;
+    font-weight: 500;
+    margin-bottom: 3px;
+  }
+
+  .ex-desc {
+    font-size: 0.77rem;
+    color: var(--soft);
+    line-height: 1.55;
+    margin-bottom: 5px;
+  }
+
+  .ex-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .ex-chk {
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--line);
+    border-radius: 2px;
+    background: white;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    transition: all 0.15s;
+    margin-top: 2px;
+  }
+
+  .ex-chk.checked { background: var(--progress); border-color: var(--progress); color: white; }
+
+  /* ── TIMER ── */
+  .timer-section {
+    border-top: 1px dashed var(--line);
+    margin-top: 14px;
+    padding-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .timer-disp {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.8rem;
+    font-weight: 500;
+    color: var(--ink);
+    min-width: 80px;
+  }
+
+  .timer-disp.running { color: var(--accent); }
+
+  .btn-sm {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    padding: 7px 14px;
+    border: 1.5px solid var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+    border-radius: 2px;
+    cursor: pointer;
+  }
+
+  .btn-sm.ghost { background: transparent; color: var(--ink); }
+
+  /* ── TIP BOX ── */
+  .tip-box {
+    background: #fdf6ec;
+    border: 1.5px solid var(--warm);
+    border-left: 4px solid var(--warm);
+    padding: 12px 14px;
+    margin-top: 14px;
+    border-radius: 0 2px 2px 0;
+  }
+
+  .tip-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--warm);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 5px;
+  }
+
+  .tip-text { font-size: 0.8rem; color: var(--soft); line-height: 1.6; }
+
+  /* ── ROADMAP ── */
+  .road-item {
+    display: flex;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .road-left { width: 70px; flex-shrink: 0; text-align: right; }
+
+  .road-phase-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .road-weeks {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--soft);
+  }
+
+  .road-dot {
+    width: 10px;
+    height: 10px;
+    background: var(--line);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+    position: relative;
+  }
+
+  .road-dot.active { background: var(--accent); }
+
+  .road-dot::after {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    width: 2px;
+    height: 45px;
+    background: var(--line);
+  }
+
+  .road-item:last-of-type .road-dot::after { display: none; }
+  .road-content { flex: 1; }
+
+  .road-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .road-desc {
+    font-size: 0.78rem;
+    color: var(--soft);
+    line-height: 1.55;
+    margin-bottom: 8px;
+  }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  .tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.55rem;
+    background: var(--faint);
+    color: var(--soft);
+    padding: 3px 7px;
+    border-radius: 2px;
+  }
+
+  .summary-box {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 16px;
+    border-radius: 3px;
+    margin-top: 16px;
+  }
+
+  .summary-box h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    margin-bottom: 6px;
+  }
+
+  .summary-box p {
+    font-size: 0.8rem;
+    line-height: 1.7;
+    color: #c8b99a;
+  }
+
+  .summary-box strong { color: var(--warm); }
+
+  /* ── FLUENCY ── */
+  .flu-intro {
+    font-size: 0.83rem;
+    color: var(--soft);
+    line-height: 1.75;
+    margin-bottom: 16px;
+  }
+
+  .flu-table {
+    border: 1.5px solid var(--line);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .flu-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .flu-row:last-child { border-bottom: none; }
+  .flu-row:nth-child(even) { background: var(--paper); }
+  .flu-row:nth-child(odd) { background: white; }
+
+  .flu-lbl {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--soft);
+    width: 66px;
+    flex-shrink: 0;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .flu-bar-wrap {
+    flex: 1;
+    height: 16px;
+    background: var(--faint);
+    margin: 0 10px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .flu-bar {
+    height: 100%;
+    border-radius: 2px;
+    display: flex;
+    align-items: center;
+    padding-left: 6px;
+  }
+
+  .flu-bar-txt {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.52rem;
+    color: white;
+    white-space: nowrap;
+    letter-spacing: 0.04em;
+  }
+
+  .flu-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--ink);
+    width: 34px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* animations */
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(10px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  .lesson-card, .flu-table, .road-item { animation: fadeUp 0.3s ease; }
+
+  @keyframes pop {
+    0%,100% { transform:scale(1); }
+    50% { transform:scale(1.04); }
+  }
+
+  .celebrate { animation: pop 0.35s ease; }
+
+  /* Install banner */
+  .install-banner {
+    display: none;
+    background: var(--accent);
+    color: white;
+    padding: 10px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+    z-index: 20;
+    position: relative;
+  }
+
+  .install-banner.show { display: flex; }
+
+  .install-banner button {
+    background: white;
+    color: var(--accent);
+    border: none;
+    padding: 5px 12px;
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<!-- Install prompt banner -->
+<div class="install-banner" id="installBanner">
+  <span>📲 Install LeftHand to your home screen for offline use</span>
+  <button onclick="installApp()">Install</button>
+  <button onclick="dismissBanner()" style="background:transparent;color:white;border:1px solid white;">✕</button>
+</div>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="logo">Left<span>Hand</span></div>
+  <div class="streak-chip">🔥 <span class="snum" id="streakNum">0</span> day streak</div>
+</div>
+
+<!-- Tab bar -->
+<div class="tabbar">
+  <button class="tab active" onclick="switchTab('today',this)">Today</button>
+  <button class="tab" onclick="switchTab('roadmap',this)">Roadmap</button>
+  <button class="tab" onclick="switchTab('fluency',this)">Fluency</button>
+</div>
+
+<!-- Scrollable content -->
+<div class="scroll-area">
+
+  <!-- TODAY -->
+  <div class="page visible" id="page-today">
+
+    <div class="date-row">
+      <div class="date-text" id="todayDate"></div>
+      <button class="btn-mark" id="markBtn" onclick="markToday()">Mark Complete</button>
+    </div>
+
+    <div class="sec-title">Select Your Phase</div>
+    <div class="phase-row" id="phaseRow"></div>
+
+    <div id="lessonWrap"></div>
+
+  </div>
+
+  <!-- ROADMAP -->
+  <div class="page" id="page-roadmap">
+    <div class="sec-title" style="margin-bottom:14px;">Full Learning Path</div>
+    <div id="roadmapWrap"></div>
+  </div>
+
+  <!-- FLUENCY -->
+  <div class="page" id="page-fluency">
+    <div class="sec-title" style="margin-bottom:14px;">Expected Fluency Milestones</div>
+    <div class="flu-intro">
+      With consistent daily practice (20–30 min/day), most adults reach functional ambidexterity — writing naturally without conscious effort — within <strong>6–12 months</strong>.
+    </div>
+    <div class="flu-table" id="fluencyWrap"></div>
+    <div class="tip-box">
+      <div class="tip-label">🧠 The Science</div>
+      <div class="tip-text">Learning to write with your non-dominant hand triggers <strong>neuroplasticity</strong> — the brain physically forms new motor pathways in the cerebellum and motor cortex. Consistency beats duration: 15 min daily is far more effective than 2 hours once a week.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────
+const phases = [
+  { id:1, name:"Foundations", dur:"Wks 1–4" },
+  { id:2, name:"Control",     dur:"Wks 5–10" },
+  { id:3, name:"Fluency",     dur:"Wks 11–20" },
+  { id:4, name:"Mastery",     dur:"Wks 21–52" },
+];
+
+const lessons = {
+  1: {
+    title:"Foundations — Grip & Gross Motor", badge:"Phase 1 · Week 1–4",
+    intro:"Your left hand has the motor neurons — they just need activation. This phase is about building neural pathways, not beautiful letters. Expect your writing to look like a child's. That is perfect.",
+    exercises:[
+      { title:"Pencil Grip Warm-Up", desc:"Hold your pencil in your left hand. Open and close your hand around it 20 times. Feel which muscles activate. Do this before every session.", time:"3 min" },
+      { title:"Wrist Rotation Circles", desc:"Draw large clockwise and counterclockwise circles on paper. Fill an entire page. Focus on smooth, controlled movement — not accuracy.", time:"5 min" },
+      { title:"Straight Lines", desc:"Draw horizontal lines across the page, keeping them parallel and evenly spaced. This trains basic directional motor control.", time:"5 min" },
+      { title:"Diagonal & Curve Strokes", desc:"Draw diagonal lines (both directions) and large smooth curves (U-shapes, arcs). These are the building blocks of all letters.", time:"5 min" },
+      { title:"Trace Large Letters", desc:"Print LARGE (2–3 cm tall) alphabet letters and trace them with your left hand. Focus on A–E today.", time:"7 min" },
+    ],
+    tip:"Don't grip the pencil hard. A light grip reduces fatigue and actually improves motor precision. If your hand aches, rest — muscle fatigue is fine; pain is not."
+  },
+  2: {
+    title:"Control — Letter Formation", badge:"Phase 2 · Week 5–10",
+    intro:"You have basic motor coordination. Now form recognizable, consistent letters. Your brain is building a 'left-hand alphabet' from scratch. Repetition is your best friend.",
+    exercises:[
+      { title:"Finger Strength Warm-Up", desc:"Tap each finger to your thumb in sequence, 10 reps, alternating hands. This builds fine motor coordination critical for letter control.", time:"2 min" },
+      { title:"Copy Basic Letterforms", desc:"Write each letter of the alphabet 5 times lowercase, 5 times uppercase. Focus on consistent size and shape — not speed.", time:"10 min" },
+      { title:"Vowel Focus Practice", desc:"Write vowels (a, e, i, o, u) repeatedly across a page in combinations: 'aeiou', 'uoiea', 'aeae'. These are the most-used letters.", time:"5 min" },
+      { title:"Simple Words", desc:"Write 10 simple 3-letter words (cat, dog, sun, run, big, the, and, for, hat, yes) three times each. Say each letter aloud as you write.", time:"6 min" },
+      { title:"Sentence Copy", desc:"Copy slowly: 'My left hand writes with care.' Repeat it 4 times. Can someone else read what you wrote?", time:"5 min" },
+    ],
+    tip:"Slow down deliberately. Speed is the enemy at this stage. Every rush reinforces imprecise motor patterns. Precision at 20% speed beats rushing at full speed."
+  },
+  3: {
+    title:"Fluency — Speed & Naturalness", badge:"Phase 3 · Week 11–20",
+    intro:"Your letters are recognizable. Now we build flow, speed, and naturalness. This is where writing starts to feel like a skill rather than a chore.",
+    exercises:[
+      { title:"Timed Sentence Bursts", desc:"Set a 60-second timer. Write the same sentence as many times as legibly possible. Count repetitions and try to beat your score each session.", time:"5 min" },
+      { title:"Connected Letterforms", desc:"Practice connecting letters without lifting your pen: 'an', 'in', 'un', 'on', 'en' — then 3-letter combos. This builds cursive-like flow.", time:"6 min" },
+      { title:"Paragraph Copy", desc:"Copy a paragraph from any book or article. Time yourself. Read it back — is it fully legible? Aim for 80% legibility at this stage.", time:"8 min" },
+      { title:"Signature Practice", desc:"Develop a left-hand signature. Write it 20 times to make it consistent. A signature is something your brain can 'automate' early.", time:"4 min" },
+      { title:"Speed Writing", desc:"Write the alphabet in lowercase continuously without stopping. Time it. Goal by end of Phase 3: under 25 seconds with full legibility.", time:"5 min" },
+    ],
+    tip:"Around weeks 11–14, many learners hit a plateau where progress feels invisible. Push through — your brain is doing deep consolidation work. Keep practicing even on days it feels pointless."
+  },
+  4: {
+    title:"Mastery — Automaticity", badge:"Phase 4 · Week 21–52",
+    intro:"This is the long game. You're integrating left-hand writing into real tasks. The goal: writing that requires no conscious effort. This phase demands patience and daily application.",
+    exercises:[
+      { title:"Journal Entry", desc:"Write at least 3 sentences about your day using ONLY your left hand. Write naturally — no copying. This is your most important daily exercise.", time:"8 min" },
+      { title:"Note-Taking Practice", desc:"Read a short article or watch a short video. Take notes with your left hand in real time. Don't re-read to copy — this forces automaticity.", time:"8 min" },
+      { title:"Left-Only Challenge", desc:"For one hour today, use only your left hand for any writing task (grocery list, reminder, number). Inconvenience builds mastery.", time:"All day" },
+      { title:"Speed Benchmark", desc:"Write the full alphabet (lowercase) timed. Write a 50-word passage timed. Record your results and compare to last week.", time:"5 min" },
+      { title:"Calligraphy Play", desc:"Pick one letter style (italic, block, cursive). Practice just that style with your left hand. Mastery + beauty = true ambidexterity.", time:"5 min" },
+    ],
+    tip:"By month 6, you should write a shopping list or short note without thinking. By month 12, with consistent practice, most people achieve functional ambidexterity — choosing either hand naturally."
+  }
+};
+
+const roadmapData = [
+  { phase:"Phase 1", weeks:"Wks 1–4", title:"Foundations",
+    desc:"Build the neural pathway from scratch. Train gross motor control through non-letter exercises before attempting writing.",
+    goals:["Pencil grip","Arm & wrist control","Basic strokes","Large letter tracing","No speed expectations"] },
+  { phase:"Phase 2", weeks:"Wks 5–10", title:"Letter Formation",
+    desc:"Develop recognizable, consistent letterforms at slow, deliberate speed. Build a left-hand alphabet your brain can reliably execute.",
+    goals:["Consistent letter shapes","Copy simple words","Short sentences","Legible output","Muscle memory begins"] },
+  { phase:"Phase 3", weeks:"Wks 11–20", title:"Speed & Flow",
+    desc:"Increase writing speed while maintaining legibility. Introduce connected strokes, timed exercises, and real-world writing tasks.",
+    goals:["Timed writing","Connected letters","Paragraph copying","Signature","60% of normal speed"] },
+  { phase:"Phase 4", weeks:"Wks 21–52", title:"Functional Fluency",
+    desc:"Integrate left-hand writing into daily life. The brain achieves automaticity — you write without conscious attention to letter formation.",
+    goals:["Daily journaling","Real-time notes","80–90% legibility","Natural speed","True ambidexterity"] },
+];
+
+const fluencyData = [
+  { label:"Week 2",  pct:5,  text:"Recognizable strokes", color:"#c8a96e" },
+  { label:"Week 4",  pct:12, text:"Traceable letters",     color:"#b8956a" },
+  { label:"Week 8",  pct:28, text:"Legible letters",       color:"#a87c5a" },
+  { label:"Week 12", pct:40, text:"Short words readable",  color:"#986050" },
+  { label:"Week 16", pct:52, text:"Sentences readable",    color:"#7a4a3a" },
+  { label:"Month 5", pct:62, text:"Paragraphs legible",    color:"#5a6b45" },
+  { label:"Month 7", pct:74, text:"Functional writing",    color:"#4a7c59" },
+  { label:"Month 10",pct:83, text:"Natural flow",          color:"#3a6b4a" },
+  { label:"Month 12",pct:92, text:"Near-full fluency",     color:"#2a5a3a" },
+];
+
+// ── STATE ──────────────────────────────────────────
+let currentPhase = parseInt(localStorage.getItem('lh_phase') || '1');
+let checked = {};
+let streak  = parseInt(localStorage.getItem('lh_streak') || '0');
+let lastDate = localStorage.getItem('lh_lastDate') || '';
+let timerSec = 0, timerRunning = false, timerInterval = null;
+let deferredPrompt = null;
+
+// ── INSTALL PROMPT ──────────────────────────────────
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const alreadyDismissed = localStorage.getItem('lh_install_dismissed');
+  if (!alreadyDismissed) {
+    document.getElementById('installBanner').classList.add('show');
+  }
+});
+
+function installApp() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  deferredPrompt.userChoice.then(() => {
+    deferredPrompt = null;
+    dismissBanner();
+  });
+}
+
+function dismissBanner() {
+  document.getElementById('installBanner').classList.remove('show');
+  localStorage.setItem('lh_install_dismissed', '1');
+}
+
+// ── SERVICE WORKER ──────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(console.error);
+}
+
+// ── INIT ────────────────────────────────────────────
+function init() {
+  const now = new Date();
+  document.getElementById('todayDate').textContent =
+    now.toLocaleDateString('en-US', { weekday:'short', month:'long', day:'numeric' });
+
+  document.getElementById('streakNum').textContent = streak;
+
+  const today = now.toDateString();
+  if (lastDate === today) {
+    const btn = document.getElementById('markBtn');
+    btn.textContent = '✓ Done Today';
+    btn.classList.add('done');
+  }
+
+  renderPhases();
+  renderLesson();
+  renderRoadmap();
+  renderFluency();
+}
+
+function renderPhases() {
+  document.getElementById('phaseRow').innerHTML = phases.map(p => `
+    <div class="phase-btn ${p.id === currentPhase ? 'active' : ''}" onclick="selectPhase(${p.id})">
+      <span class="pn">Phase ${p.id}</span>
+      <span class="pname">${p.name}</span>
+      <span class="pdur">${p.dur}</span>
+    </div>
+  `).join('');
+}
+
+function selectPhase(id) {
+  currentPhase = id;
+  checked = {};
+  localStorage.setItem('lh_phase', id);
+  resetTimer();
+  renderPhases();
+  renderLesson();
+}
+
+function renderLesson() {
+  const d = lessons[currentPhase];
+  const total = d.exercises.length;
+  const done  = Object.values(checked).filter(Boolean).length;
+  const pct   = Math.round(done / total * 100);
+
+  document.getElementById('lessonWrap').innerHTML = `
+    <div class="lesson-card" id="lessonCard">
+      <div class="lesson-head">
+        <div class="lesson-htitle">${d.title}</div>
+        <div class="lesson-badge">${d.badge}</div>
+      </div>
+      <div class="lesson-body">
+        <div class="lesson-intro">${d.intro}</div>
+
+        <div class="sec-title">Exercises</div>
+        <div class="prog-wrap"><div class="prog-bar" id="progBar" style="width:${pct}%"></div></div>
+        <div class="prog-label" id="progLabel">${done}/${total} complete (${pct}%)</div>
+
+        <div class="ex-list">
+          ${d.exercises.map((ex, i) => `
+            <div class="ex-item ${checked[i] ? 'done' : ''}" id="exRow${i}">
+              <div class="ex-num-badge">${i+1}</div>
+              <div class="ex-main">
+                <div class="ex-title">${ex.title}</div>
+                <div class="ex-desc">${ex.desc}</div>
+                <div class="ex-time">⏱ ${ex.time}</div>
+              </div>
+              <div class="ex-chk ${checked[i] ? 'checked' : ''}" onclick="toggleEx(${i},${total})" id="chk${i}">
+                ${checked[i] ? '✓' : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="timer-section">
+          <div class="timer-disp" id="timerDisp">00:00</div>
+          <button class="btn-sm" onclick="toggleTimer()" id="timerBtn">Start</button>
+          <button class="btn-sm ghost" onclick="resetTimer()">Reset</button>
+        </div>
+
+        <div class="tip-box">
+          <div class="tip-label">✍️ Coach's Tip</div>
+          <div class="tip-text">${d.tip}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleEx(i, total) {
+  checked[i] = !checked[i];
+  document.getElementById(`chk${i}`).classList.toggle('checked');
+  document.getElementById(`chk${i}`).textContent = checked[i] ? '✓' : '';
+  document.getElementById(`exRow${i}`).classList.toggle('done', checked[i]);
+
+  const done = Object.values(checked).filter(Boolean).length;
+  const pct  = Math.round(done / total * 100);
+  document.getElementById('progBar').style.width = pct + '%';
+  document.getElementById('progLabel').textContent = `${done}/${total} complete (${pct}%)`;
+
+  if (done === total) {
+    document.getElementById('lessonCard').classList.add('celebrate');
+    setTimeout(() => document.getElementById('lessonCard')?.classList.remove('celebrate'), 400);
+  }
+}
+
+function toggleTimer() {
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    document.getElementById('timerBtn').textContent = 'Resume';
+    document.getElementById('timerDisp').classList.remove('running');
+  } else {
+    timerRunning = true;
+    document.getElementById('timerBtn').textContent = 'Pause';
+    document.getElementById('timerDisp').classList.add('running');
+    timerInterval = setInterval(() => {
+      timerSec++;
+      const m = String(Math.floor(timerSec/60)).padStart(2,'0');
+      const s = String(timerSec%60).padStart(2,'0');
+      const el = document.getElementById('timerDisp');
+      if (el) el.textContent = `${m}:${s}`;
+    }, 1000);
+  }
+}
+
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false; timerSec = 0;
+  const el = document.getElementById('timerDisp');
+  if (el) { el.textContent = '00:00'; el.classList.remove('running'); }
+  const btn = document.getElementById('timerBtn');
+  if (btn) btn.textContent = 'Start';
+}
+
+function markToday() {
+  const today = new Date().toDateString();
+  if (lastDate === today) return;
+
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  streak = (lastDate === yesterday) ? streak + 1 : 1;
+  lastDate = today;
+
+  localStorage.setItem('lh_streak', streak);
+  localStorage.setItem('lh_lastDate', today);
+
+  document.getElementById('streakNum').textContent = streak;
+  const btn = document.getElementById('markBtn');
+  btn.textContent = '✓ Done Today';
+  btn.classList.add('done');
+}
+
+function renderRoadmap() {
+  document.getElementById('roadmapWrap').innerHTML =
+    roadmapData.map((r, i) => `
+      <div class="road-item">
+        <div class="road-left">
+          <span class="road-phase-tag">${r.phase}</span>
+          <span class="road-weeks">${r.weeks}</span>
+        </div>
+        <div class="road-dot ${i===0?'active':''}"></div>
+        <div class="road-content">
+          <div class="road-title">${r.title}</div>
+          <div class="road-desc">${r.desc}</div>
+          <div class="tags">${r.goals.map(g=>`<span class="tag">${g}</span>`).join('')}</div>
+        </div>
+      </div>
+    `).join('') + `
+    <div class="summary-box">
+      <h3>⏱ Total Duration: 6–12 Months</h3>
+      <p>With <strong>20–30 minutes of daily practice</strong>, most adults reach functional ambidexterity within 6–12 months. Key factors: consistency of practice, and using your left hand in daily life beyond training sessions.</p>
+    </div>`;
+}
+
+function renderFluency() {
+  document.getElementById('fluencyWrap').innerHTML = fluencyData.map(f => `
+    <div class="flu-row">
+      <div class="flu-lbl">${f.label}</div>
+      <div class="flu-bar-wrap">
+        <div class="flu-bar" style="width:${f.pct}%;background:${f.color}">
+          <span class="flu-bar-txt">${f.text}</span>
+        </div>
+      </div>
+      <div class="flu-pct">${f.pct}%</div>
+    </div>
+  `).join('');
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('visible'));
+  btn.classList.add('active');
+  document.getElementById('page-' + name).classList.add('visible');
+}
+
+init();
+</script>
+</body>
+</html>
